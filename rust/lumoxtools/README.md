@@ -17,7 +17,7 @@ lumoxtools = "1.0.1"
 use lumoxtools::Client;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let c = Client::new("my-app", &std::env::var("LUMOX_APP_SECRET")?, "https://www.lumoxtools.com");
+    let c = Client::new("my-app", &std::env::var("LUMOX_APP_SECRET")?, "https://api.lumoxtools.com");
 
     // 1) SSO 换票
     let r = c.exchange(ticket)?;
@@ -36,7 +36,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## API
 
-- `Client::new(app, app_secret, api_base) -> Client` — 创建客户端（`api_base` 留空默认 `https://www.lumoxtools.com`）；
+- `Client::new(app, app_secret, api_base) -> Client` — 创建客户端（`api_base` 留空默认 `https://api.lumoxtools.com`）；
 - `exchange(ticket) -> Result<ExchangeResult, _>` — 换票；
 - `refresh(refresh_ticket) -> Result<ExchangeResult, _>` — 续期；
 - `deduct(identity, credits, ref_id, remark) -> Result<DeductResult, _>` — 扣积分；

@@ -13,7 +13,7 @@
  *
  * 用法：
  *   const { init } = require("lumoxtools");
- *   const lumox = init({ app: "my-app", appSecret: "xxx", apiBase: "https://www.lumoxtools.com" });
+ *   const lumox = init({ app: "my-app", appSecret: "xxx", apiBase: "https://api.lumoxtools.com" });
  *   const r = await lumox.exchange(ticket);              // { identity, balance, refresh_ticket }
  *   const n = await lumox.refresh(r.refresh_ticket);     // 新的一对
  *   const d = await lumox.deduct(r.identity, 2, "task_1", "查看详情"); // { balance }
@@ -29,7 +29,7 @@ function randHex(n) {
 function createClient(opts) {
   const app = opts.app;
   const appSecret = opts.appSecret;
-  const apiBase = (opts.apiBase || "https://www.lumoxtools.com").replace(/\/+$/, "");
+  const apiBase = (opts.apiBase || "https://api.lumoxtools.com").replace(/\/+$/, "");
 
   /**
    * 反向签名：为调用平台 /open/* 接口生成 X-Lumox-* 签名头。

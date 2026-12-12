@@ -40,10 +40,10 @@ type Client struct {
 	HTTP      *http.Client
 }
 
-// New 创建客户端（apiBase 留空默认 https://www.lumoxtools.com）
+// New 创建客户端（apiBase 留空默认 https://api.lumoxtools.com）
 func New(app, appSecret, apiBase string) *Client {
 	if apiBase == "" {
-		apiBase = "https://www.lumoxtools.com"
+		apiBase = "https://api.lumoxtools.com"
 	}
 	return &Client{
 		App:       app,

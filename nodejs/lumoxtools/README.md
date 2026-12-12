@@ -22,7 +22,7 @@ const { init } = require("lumoxtools");
 const lumox = init({
   app: "my-app",                                // 应用编码（开发者中心提交应用时的 code）
   appSecret: process.env.LUMOX_APP_SECRET,      // 签名密钥（开发者中心获取）
-  apiBase: "https://www.lumoxtools.com",        // 可选，默认 https://www.lumoxtools.com
+  apiBase: "https://api.lumoxtools.com",        // 可选，默认 https://api.lumoxtools.com
 });
 
 // 1) SSO 换票：用户从 Lumox 跳入你的站点，SSO 回调收到 ticket
@@ -47,7 +47,7 @@ const n = await lumox.refresh(r.refresh_ticket);
 |---|---|---|---|
 | `app` | string | 是 | 应用编码（tools.code） |
 | `appSecret` | string | 是 | 签名密钥（仅服务端持有） |
-| `apiBase` | string | 否 | 平台地址，默认 `https://www.lumoxtools.com` |
+| `apiBase` | string | 否 | 平台地址，默认 `https://api.lumoxtools.com` |
 
 返回一个客户端实例：
 

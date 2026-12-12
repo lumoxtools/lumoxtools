@@ -10,7 +10,7 @@ LumoxTools 混合型应用（页面 + API）的**多语言服务端 SDK**：第�
 | --- | --- | --- | --- |
 | Go | 根目录 | `github.com/lumoxtools/lumoxtools` | `go get github.com/lumoxtools/lumoxtools` |
 | Node.js | [`nodejs/lumoxtools/`](nodejs/lumoxtools/README.md) | `lumoxtools` | `npm install lumoxtools`（需 Node.js >= 18） |
-| Rust | [`rust/lumoxtools/`](rust/lumoxtools/README.md) | `lumoxtools` | `lumoxtools = "0.1"` |
+| Rust | [`rust/lumoxtools/`](rust/lumoxtools/README.md) | `lumoxtools` | `lumoxtools = "1.0.1"` |
 
 ## 功能
 
@@ -33,7 +33,7 @@ import (
 )
 
 func main() {
-    c := lumox.New("my-app", os.Getenv("LUMOX_APP_SECRET"), "https://www.lumoxtools.com")
+    c := lumox.New("my-app", os.Getenv("LUMOX_APP_SECRET"), "https://api.lumoxtools.com")
 
     // 1) SSO 换票
     r, err := c.Exchange(ticket)
@@ -59,7 +59,7 @@ const { init } = require("lumoxtools");
 const lumox = init({
   app: "my-app",                            // 应用编码
   appSecret: process.env.LUMOX_APP_SECRET,  // 签名密钥（仅服务端持有）
-  apiBase: "https://www.lumoxtools.com",    // 可选，默认 https://www.lumoxtools.com
+  apiBase: "https://api.lumoxtools.com",    // 可选，默认 https://api.lumoxtools.com
 });
 
 const r = await lumox.exchange(ticket);       // { identity, balance, refresh_ticket }
@@ -73,7 +73,7 @@ const n = await lumox.refresh(r.refresh_ticket); // { identity, balance, refresh
 use lumoxtools::Client;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let c = Client::new("my-app", &std::env::var("LUMOX_APP_SECRET")?, "https://www.lumoxtools.com");
+    let c = Client::new("my-app", &std::env::var("LUMOX_APP_SECRET")?, "https://api.lumoxtools.com");
 
     let r = c.exchange(ticket)?;                                   // { identity, balance, refresh_ticket }
     let d = c.deduct(&r.identity, 2, "task_9f3a2c71e0", "查看详情")?; // { balance }
@@ -87,7 +87,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## Go API
 
-- `New(app, appSecret, apiBase string) *Client` — 创建客户端（`apiBase` 留空默认 `https://www.lumoxtools.com`）；
+- `New(app, appSecret, apiBase string) *Client` — 创建客户端（`apiBase` 留空默认 `https://api.lumoxtools.com`）；
 - `(*Client).Exchange(ticket string) (*ExchangeResult, error)` — 换票；
 - `(*Client).Refresh(refreshTicket string) (*ExchangeResult, error)` — 续期；
 - `(*Client).Deduct(identity string, credits int64, refID, remark string) (*DeductResult, error)` — 扣积分；

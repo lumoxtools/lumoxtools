@@ -61,10 +61,10 @@ pub struct Client {
 }
 
 impl Client {
-    /// 创建客户端（api_base 留空默认 https://www.lumoxtools.com）
+    /// 创建客户端（api_base 留空默认 https://api.lumoxtools.com）
     pub fn new(app: &str, app_secret: &str, api_base: &str) -> Self {
         let api_base = if api_base.is_empty() {
-            "https://www.lumoxtools.com".to_string()
+            "https://api.lumoxtools.com".to_string()
         } else {
             api_base.trim_end_matches('/').to_string()
         };
