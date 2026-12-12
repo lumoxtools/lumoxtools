@@ -48,7 +48,6 @@ func main() {
     // 3) 令牌续期（identity 过期 40078 时）
     n, err := c.Refresh(r.RefreshTicket)
     if err != nil { log.Fatal(err) }
-    _ = n
 }
 ```
 
