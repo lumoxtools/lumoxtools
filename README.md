@@ -1,4 +1,4 @@
-# lumoxtools — LumoxTools 服务端 SDK
+# LumoxTools 服务端 SDK
 
 LumoxTools 混合型应用（页面 + API）的**多语言服务端 SDK**：第三方「服务端」用 `app_secret` 反向签名调用平台开放接口，完成 SSO 换票、令牌续期、积分扣除。
 
