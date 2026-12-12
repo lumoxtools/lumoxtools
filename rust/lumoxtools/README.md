@@ -8,7 +8,7 @@ LumoxTools 混合型应用（页面 + API）的 **Rust 服务端 SDK**：第三�
 
 ```toml
 [dependencies]
-lumoxtools = "0.1"
+lumoxtools = "1.0.1"
 ```
 
 ## 快速开始
