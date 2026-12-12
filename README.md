@@ -1,2 +1,2 @@
-# lumoxtools
-lumoxtools library
+# lumoxtools go sdk
+server sdk api
