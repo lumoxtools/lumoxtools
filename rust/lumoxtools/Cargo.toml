@@ -2,8 +2,10 @@
 name = "lumoxtools"
 version = "1.0.1"
 edition = "2024"
-description = "LumoxTools 混合型应用服务端 SDK（Rust）"
+description = "LumoxTools 混合型应用服务端接入 SDK（Rust）"
 license = "MIT"
+repository = "https://github.com/lumoxtools/lumoxtools"
+documentation = "https://docs.rs/lumoxtools"
 
 [dependencies]
 reqwest = { version = "0.13.5", features = ["blocking", "json"] }
