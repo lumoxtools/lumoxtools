@@ -1,6 +1,6 @@
 [package]
 name = "lumoxtools"
-version = "1.0.2"
+version = "1.0.3"
 edition = "2024"
 description = "LumoxTools 混合型应用服务端接入 SDK（Rust）"
 license = "MIT"

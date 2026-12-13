@@ -1,16 +1,27 @@
-# LumoxTools 服务端 SDK
+# LumoxTools SDK
 
-LumoxTools 混合型应用（页面 + API）的**多语言服务端 SDK**：第三方「服务端」用 `app_secret` 反向签名调用平台开放接口，完成 SSO 换票、令牌续期、积分扣除。
+本仓库提供 LumoxTools 的**多语言 SDK**（Go / Node.js / Rust），分两套，用途与鉴权方式不同：
+
+| SDK | 用途 | 鉴权方式 |
+| --- | --- | --- |
+| **服务端 SDK** | 混合型应用（第三方「服务端」） | `app_secret` 反向签名 |
+| **统一网关 SDK** | 调用上架应用（用户侧） | Access Token（`x-lumoxtools-apikey`） |
+
+支持语言与目录：
+
+| 语言 | 目录 | 安装 |
+| --- | --- | --- |
+| Go | 根目录 | `go get github.com/lumoxtools/lumoxtools` |
+| Node.js | [`nodejs/lumoxtools/`](nodejs/lumoxtools/README.md) | `npm install lumoxtools`（Node.js >= 18） |
+| Rust | [`rust/lumoxtools/`](rust/lumoxtools/README.md) | `lumoxtools = "1.0.3"` |
+
+---
+
+# 一、服务端 SDK（混合型应用）
+
+第三方「服务端」用 `app_secret` 反向签名调用平台 `/open/*` 接口，完成 SSO 换票、令牌续期、积分扣除。
 
 > ⚠️ `app_secret` 是服务端签名密钥，只能放在你的后端（环境变量 / 密钥管理），绝不能下发到浏览器或客户端。
-
-支持语言：
-
-| 语言 | 目录 | 包名 / 模块 | 安装 |
-| --- | --- | --- | --- |
-| Go | 根目录 | `github.com/lumoxtools/lumoxtools` | `go get github.com/lumoxtools/lumoxtools` |
-| Node.js | [`nodejs/lumoxtools/`](nodejs/lumoxtools/README.md) | `lumoxtools` | `npm install lumoxtools`（需 Node.js >= 18） |
-| Rust | [`rust/lumoxtools/`](rust/lumoxtools/README.md) | `lumoxtools` | `lumoxtools = "1.0.1"` |
 
 ## 功能
 
@@ -83,9 +94,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-各语言详细 API 见对应目录的 README（Go 见下方 [Go API](#go-api)）。
-
-## Go API
+## API（Go）
 
 - `New(app, appSecret, apiBase string) *Client` — 创建客户端（`apiBase` 留空默认 `https://api.lumoxtools.com`）；
 - `(*Client).Exchange(ticket string) (*ExchangeResult, error)` — 换票；
@@ -116,6 +125,59 @@ signature = hmac_sha256_hex(app_secret, payload)
 | `40077` | 反向签名验签失败（检查 app_secret、时间戳、nonce）      |
 | `40078` | identity 已过期（用 refresh_ticket 调 Refresh 续期）    |
 | `40079` | refresh_ticket 无效 / 已过期（需用户重新从 Lumox 进入） |
+
+---
+
+# 二、统一网关 SDK（用户侧）
+
+用 Access Token 调用上架应用（自研 + 第三方纯 API），统一走网关 `/api/v1/apps/{code}/{sub_path}`：
+
+```http
+{METHOD} /api/v1/apps/{code}/{sub_path}?{query}
+x-lumoxtools-apikey: <access_token>
+X-Content-Type: application/json   # POST 时声明请求体格式（可选）
+```
+
+## 快速开始
+
+### Go
+
+```go
+app := lumox.NewAppClient("lmx_xxx", "https://api.lumoxtools.com")
+
+res, err := app.Call("yt-downloader", "GET", "/get_available_quality/abc123", "x=1", nil, "")
+// res.Status / res.Body / res.Cost / res.Balance / res.RequestID
+```
+
+### Node.js
+
+```js
+const { initApp } = require("lumoxtools");
+const app = initApp({ apiKey: "lmx_xxx", apiBase: "https://api.lumoxtools.com" });
+
+const r = await app.call("yt-downloader", "GET", "/get_available_quality/abc123", "x=1");
+// { status, contentType, body, cost, balance, requestId }
+```
+
+### Rust
+
+```rust
+let app = lumoxtools::AppClient::new("lmx_xxx", "https://api.lumoxtools.com");
+
+let r = app.call("yt-downloader", "GET", "/get_available_quality/abc123", "x=1", &[], "")?;
+// r.status / r.body / r.cost / r.balance / r.request_id
+```
+
+## API（Go）
+
+- `NewAppClient(apiKey, apiBase string) *AppClient` — 创建网关客户端（apiKey 为 Access Token）；
+- `(*AppClient).Call(code, method, subPath, rawQuery string, body []byte, contentType string) (*AppResult, error)` — 调用上架应用；
+- `(*AppClient).Get(code, subPath, rawQuery string) (*AppResult, error)` — GET 调用；
+- `(*AppClient).Post(code, subPath, rawQuery string, body []byte, contentType string) (*AppResult, error)` — POST 调用。
+
+返回 `AppResult`：`Status`（应用状态码）、`ContentType`、`Body`（应用响应原文）、`Cost`（本次消耗积分）、`Balance`（消耗后余额）、`RequestID`（调用 ID，对账/幂等）。
+
+---
 
 ## 发布
 

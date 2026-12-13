@@ -1,18 +1,27 @@
-# lumoxtools（Node.js 服务端 SDK）
+# lumoxtools（Node.js SDK）
 
-LumoxTools 混合型应用（页面 + API）的 **Node.js 服务端 SDK**：第三方「服务端」用 `app_secret` 反向签名调用平台开放接口，完成 SSO 换票、令牌续期、积分扣除。
+LumoxTools 的 **Node.js SDK**，分两套，用途与鉴权方式不同：
 
-> ⚠️ `app_secret` 是服务端签名密钥，**只能放在你的后端**（环境变量 / 密钥管理），绝不能下发到浏览器或客户端。
+| SDK | 用途 | 鉴权方式 |
+| --- | --- | --- |
+| **服务端 SDK** | 混合型应用（第三方「服务端」） | `app_secret` 反向签名 |
+| **统一网关 SDK** | 调用上架应用（用户侧） | Access Token（`x-lumoxtools-apikey`） |
 
 ## 安装
 
 ```bash
 npm install lumoxtools
-
-# npm install -g lumoxtools
 ```
 
 要求 Node.js >= 18（内置 `fetch`）。
+
+---
+
+# 一、服务端 SDK（混合型应用）
+
+第三方「服务端」用 `app_secret` 反向签名调用平台 `/open/*` 接口，完成 SSO 换票、令牌续期、积分扣除。
+
+> ⚠️ `app_secret` 是服务端签名密钥，**只能放在你的后端**（环境变量 / 密钥管理），绝不能下发到浏览器或客户端。
 
 ## 快速开始
 
@@ -48,8 +57,6 @@ const n = await lumox.refresh(r.refresh_ticket);
 | `app` | string | 是 | 应用编码（tools.code） |
 | `appSecret` | string | 是 | 签名密钥（仅服务端持有） |
 | `apiBase` | string | 否 | 平台地址，默认 `https://api.lumoxtools.com` |
-
-返回一个客户端实例：
 
 ### `exchange(ticket)`
 
@@ -98,6 +105,44 @@ signature = hmac_sha256_hex(app_secret, payload)
 | `40077` | 反向签名验签失败（检查 app_secret、时间戳、nonce） |
 | `40078` | identity 已过期（用 refresh_ticket 调 refresh 续期） |
 | `40079` | refresh_ticket 无效 / 已过期（需用户重新从 Lumox 进入） |
+
+---
+
+# 二、统一网关 SDK（用户侧）
+
+用 Access Token 调用上架应用（自研 + 第三方纯 API），统一走网关 `/api/v1/apps/{code}/{sub_path}`：
+
+```http
+{METHOD} /api/v1/apps/{code}/{sub_path}?{query}
+x-lumoxtools-apikey: <access_token>
+```
+
+## 快速开始
+
+```js
+const { initApp } = require("lumoxtools");
+
+const app = initApp({
+  apiKey: "lmx_xxx",                       // Access Token（控制台生成）
+  apiBase: "https://api.lumoxtools.com",   // 可选，默认 https://api.lumoxtools.com
+});
+
+// GET 调用
+const r = await app.call("yt-downloader", "GET", "/get_available_quality/abc123", "x=1");
+// => { status, contentType, body, cost, balance, requestId }
+
+// POST 调用
+const p = await app.post("some-app", "/tasks", "", JSON.stringify({ a: 1 }), "application/json");
+```
+
+## API
+
+- `initApp({ apiKey, apiBase })`：创建网关客户端；
+- `call(code, method, subPath, rawQuery, body, contentType)`：通用调用，method/subPath/query/body 全透传；
+- `get(code, subPath, rawQuery)` / `post(code, subPath, rawQuery, body, contentType)`：便捷方法；
+- 返回：`status`（应用状态码）、`body`（应用响应原文）、`cost` / `balance` / `requestId`（积分信息头）。
+
+---
 
 ## License
 

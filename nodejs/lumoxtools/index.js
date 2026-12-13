@@ -108,4 +108,60 @@ function init(opts) {
   return createClient(opts);
 }
 
-module.exports = { init };
+/**
+ * 统一网关客户端（用户侧）：用 Access Token 调用上架应用（自研 + 第三方纯 API）。
+ *
+ *   const { initApp } = require("lumoxtools");
+ *   const app = initApp({ apiKey: "lmx_xxx", apiBase: "https://api.lumoxtools.com" });
+ *   const r = await app.call("yt-downloader", "GET", "/get_available_quality/abc123", "x=1");
+ *   // { status, contentType, body, cost, balance, requestId }
+ */
+function createAppClient(opts) {
+  const apiKey = opts.apiKey;
+  const apiBase = (opts.apiBase || "https://api.lumoxtools.com").replace(/\/+$/, "");
+
+  async function call(code, method, subPath, rawQuery, body, contentType) {
+    if (!code) throw new Error("[lumox] call: code is required");
+    if (!subPath.startsWith("/")) subPath = "/" + subPath;
+    let url = `${apiBase}/api/v1/apps/${code}${subPath}`;
+    if (rawQuery) url += "?" + rawQuery;
+    const headers = { "x-lumoxtools-apikey": apiKey };
+    if (contentType) headers["X-Content-Type"] = contentType;
+    const res = await fetch(url, {
+      method: (method || "GET").toUpperCase(),
+      headers,
+      body: body == null ? undefined : Buffer.isBuffer(body) ? body : String(body),
+    });
+    const text = await res.text();
+    return {
+      status: res.status,
+      contentType: res.headers.get("content-type") || "",
+      body: text,
+      cost: Number(res.headers.get("x-lumox-cost") || 0),
+      balance: Number(res.headers.get("x-lumox-balance") || 0),
+      requestId: res.headers.get("x-lumox-request-id") || "",
+    };
+  }
+
+  return {
+    call,
+    get(code, subPath, rawQuery) {
+      return call(code, "GET", subPath, rawQuery);
+    },
+    post(code, subPath, rawQuery, body, contentType) {
+      return call(code, "POST", subPath, rawQuery, body, contentType);
+    },
+  };
+}
+
+/**
+ * 初始化网关客户端：apiKey=Access Token（必填），apiBase=平台地址（可选）。
+ */
+function initApp(opts) {
+  if (!opts || !opts.apiKey) {
+    throw new Error("[lumox] initApp: apiKey is required");
+  }
+  return createAppClient(opts);
+}
+
+module.exports = { init, initApp };

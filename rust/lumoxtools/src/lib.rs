@@ -170,3 +170,128 @@ impl Client {
         )
     }
 }
+
+/// 统一网关客户端（用户侧）：用 Access Token 调用上架应用（自研 + 第三方纯 API）。
+///
+/// ```ignore
+/// let app = AppClient::new("lmx_xxx", "https://api.lumoxtools.com");
+/// let r = app.call("yt-downloader", "GET", "/get_available_quality/abc123", "x=1", &[], "")?;
+/// // r.status / r.body / r.cost / r.balance / r.request_id
+/// ```
+pub struct AppClient {
+    api_key: String,
+    api_base: String,
+    http: reqwest::blocking::Client,
+}
+
+/// 网关调用结果：应用响应原文 + 积分信息头。
+pub struct AppResult {
+    pub status: u16,
+    pub content_type: String,
+    pub body: Vec<u8>,
+    pub cost: i64,
+    pub balance: i64,
+    pub request_id: String,
+}
+
+impl AppClient {
+    /// 创建网关客户端（api_key 为 Access Token，api_base 留空默认 https://api.lumoxtools.com）。
+    pub fn new(api_key: &str, api_base: &str) -> Self {
+        let api_base = if api_base.is_empty() {
+            "https://api.lumoxtools.com".to_string()
+        } else {
+            api_base.trim_end_matches('/').to_string()
+        };
+        Self {
+            api_key: api_key.to_string(),
+            api_base,
+            http: reqwest::blocking::Client::builder()
+                .timeout(Duration::from_secs(30))
+                .build()
+                .expect("build http client"),
+        }
+    }
+
+    /// 调用上架应用：method/sub_path/query/body 全透传。
+    /// sub_path 以 / 开头；POST 时 content_type 可声明请求体格式。
+    pub fn call(
+        &self,
+        code: &str,
+        method: &str,
+        sub_path: &str,
+        raw_query: &str,
+        body: &[u8],
+        content_type: &str,
+    ) -> Result<AppResult, Box<dyn std::error::Error>> {
+        let sub_path = if sub_path.starts_with('/') {
+            sub_path.to_string()
+        } else {
+            format!("/{sub_path}")
+        };
+        let mut url = format!("{}/api/v1/apps/{}{}", self.api_base, code, sub_path);
+        if !raw_query.is_empty() {
+            url = format!("{url}?{raw_query}");
+        }
+        let m = reqwest::Method::from_bytes(method.to_uppercase().as_bytes())?;
+        let mut req = self.http.request(m, &url).header("x-lumoxtools-apikey", &self.api_key);
+        if !content_type.is_empty() {
+            req = req.header("X-Content-Type", content_type);
+        }
+        if !body.is_empty() {
+            req = req.body(body.to_vec());
+        }
+        let resp = req.send()?;
+        let status = resp.status().as_u16();
+        let content_type = header_str(resp.headers(), "content-type");
+        let cost = header_i64(resp.headers(), "x-lumox-cost");
+        let balance = header_i64(resp.headers(), "x-lumox-balance");
+        let request_id = header_str(resp.headers(), "x-lumox-request-id");
+        let body = resp.bytes()?.to_vec();
+        Ok(AppResult {
+            status,
+            content_type,
+            body,
+            cost,
+            balance,
+            request_id,
+        })
+    }
+
+    /// GET 调用（无请求体）。
+    pub fn get(
+        &self,
+        code: &str,
+        sub_path: &str,
+        raw_query: &str,
+    ) -> Result<AppResult, Box<dyn std::error::Error>> {
+        self.call(code, "GET", sub_path, raw_query, &[], "")
+    }
+
+    /// POST 调用（body 为请求体原文，content_type 声明请求体格式）。
+    pub fn post(
+        &self,
+        code: &str,
+        sub_path: &str,
+        raw_query: &str,
+        body: &[u8],
+        content_type: &str,
+    ) -> Result<AppResult, Box<dyn std::error::Error>> {
+        self.call(code, "POST", sub_path, raw_query, body, content_type)
+    }
+}
+
+fn header_str(headers: &reqwest::header::HeaderMap, key: &str) -> String {
+    headers
+        .get(key)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string()
+}
+
+fn header_i64(headers: &reqwest::header::HeaderMap, key: &str) -> i64 {
+    headers
+        .get(key)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(0)
+}
