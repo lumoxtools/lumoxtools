@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | Go | 根目录 | `go get github.com/lumoxtools/lumoxtools` |
 | Node.js | [`nodejs/lumoxtools/`](nodejs/lumoxtools/README.md) | `npm install lumoxtools`（Node.js >= 18） |
-| Rust | [`rust/lumoxtools/`](rust/lumoxtools/README.md) | `lumoxtools = "1.0.3"` |
+| Rust | [`rust/lumoxtools/`](rust/lumoxtools/README.md) | `lumoxtools = "1.0.4"` |
 
 ---
 
@@ -171,9 +171,11 @@ let r = app.call("yt-downloader", "GET", "/get_available_quality/abc123", "x=1",
 ## API（Go）
 
 - `NewAppClient(apiKey, apiBase string) *AppClient` — 创建网关客户端（apiKey 为 Access Token）；
-- `(*AppClient).Call(code, method, subPath, rawQuery string, body []byte, contentType string) (*AppResult, error)` — 调用上架应用；
-- `(*AppClient).Get(code, subPath, rawQuery string) (*AppResult, error)` — GET 调用；
-- `(*AppClient).Post(code, subPath, rawQuery string, body []byte, contentType string) (*AppResult, error)` — POST 调用。
+- `(*AppClient).Call(code, method, subPath, rawQuery string, body []byte, contentType string) (*AppResult, error)` — 通用调用，method 支持任意 HTTP 方法（GET/POST/PUT/PATCH/DELETE…）；
+- 便捷方法：
+  - `Get(code, subPath, rawQuery string)` — GET 调用；
+  - `Post / Put / Patch(code, subPath, rawQuery string, body []byte, contentType string)` — POST / PUT / PATCH 调用；
+  - `Delete(code, subPath, rawQuery string, body []byte, contentType string)` — DELETE 调用（无请求体时传 `nil, ""`）。
 
 返回 `AppResult`：`Status`（应用状态码）、`ContentType`、`Body`（应用响应原文）、`Cost`（本次消耗积分）、`Balance`（消耗后余额）、`RequestID`（调用 ID，对账/幂等）。
 

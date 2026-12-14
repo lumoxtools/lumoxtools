@@ -133,13 +133,18 @@ const r = await app.call("yt-downloader", "GET", "/get_available_quality/abc123"
 
 // POST 调用
 const p = await app.post("some-app", "/tasks", "", JSON.stringify({ a: 1 }), "application/json");
+
+// PUT / PATCH / DELETE 调用
+const u = await app.put("some-app", "/tasks/1", "", JSON.stringify({ a: 2 }), "application/json");
+const c = await app.patch("some-app", "/tasks/1", "", JSON.stringify({ done: true }), "application/json");
+const d = await app.del("some-app", "/tasks/1");
 ```
 
 ## API
 
 - `initApp({ apiKey, apiBase })`：创建网关客户端；
-- `call(code, method, subPath, rawQuery, body, contentType)`：通用调用，method/subPath/query/body 全透传；
-- `get(code, subPath, rawQuery)` / `post(code, subPath, rawQuery, body, contentType)`：便捷方法；
+- `call(code, method, subPath, rawQuery, body, contentType)`：通用调用，method/subPath/query/body 全透传（支持任意 HTTP 方法）；
+- 便捷方法：`get(code, subPath, rawQuery)`、`post / put / patch(code, subPath, rawQuery, body, contentType)`、`del(code, subPath, rawQuery, body, contentType)`（DELETE，因 `delete` 为保留字改用 `del`）；
 - 返回：`status`（应用状态码）、`body`（应用响应原文）、`cost` / `balance` / `requestId`（积分信息头）。
 
 ---

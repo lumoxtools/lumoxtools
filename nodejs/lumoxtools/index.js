@@ -151,6 +151,16 @@ function createAppClient(opts) {
     post(code, subPath, rawQuery, body, contentType) {
       return call(code, "POST", subPath, rawQuery, body, contentType);
     },
+    put(code, subPath, rawQuery, body, contentType) {
+      return call(code, "PUT", subPath, rawQuery, body, contentType);
+    },
+    patch(code, subPath, rawQuery, body, contentType) {
+      return call(code, "PATCH", subPath, rawQuery, body, contentType);
+    },
+    // DELETE 用 del（"use strict" 下 delete 是保留字，不能作函数名）
+    del(code, subPath, rawQuery, body, contentType) {
+      return call(code, "DELETE", subPath, rawQuery, body, contentType);
+    },
   };
 }
 

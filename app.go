@@ -24,16 +24,19 @@ type AppClient struct {
 	HTTP    *http.Client
 }
 
+const defaultBaseURL = "https://api.lumoxtools.com"
+
 // NewAppClient 创建网关客户端。
 // apiKey 为用户 Access Token（lmx_ 前缀）；apiBase 留空默认 https://api.lumoxtools.com。
 func NewAppClient(apiKey, apiBase string) *AppClient {
 	if apiBase == "" {
-		apiBase = "https://api.lumoxtools.com"
+		apiBase = defaultBaseURL
 	}
+
 	return &AppClient{
 		APIKey:  apiKey,
 		APIBase: strings.TrimRight(apiBase, "/"),
-		HTTP:    &http.Client{Timeout: 30 * time.Second},
+		HTTP:    &http.Client{Timeout: 120 * time.Second},
 	}
 }
 
@@ -53,6 +56,7 @@ func (c *AppClient) Call(code, method, subPath, rawQuery string, body []byte, co
 	if code == "" {
 		return nil, fmt.Errorf("lumox: app code is required")
 	}
+
 	if !strings.HasPrefix(subPath, "/") {
 		subPath = "/" + subPath
 	}
@@ -64,6 +68,7 @@ func (c *AppClient) Call(code, method, subPath, rawQuery string, body []byte, co
 	if err != nil {
 		return nil, err
 	}
+
 	req.Header.Set("x-lumoxtools-apikey", c.APIKey)
 	if contentType != "" {
 		req.Header.Set("X-Content-Type", contentType)
@@ -73,10 +78,12 @@ func (c *AppClient) Call(code, method, subPath, rawQuery string, body []byte, co
 		return nil, err
 	}
 	defer resp.Body.Close()
+
 	data, err := io.ReadAll(io.LimitReader(resp.Body, 10<<20))
 	if err != nil {
 		return nil, err
 	}
+
 	return &AppResult{
 		Status:      resp.StatusCode,
 		ContentType: resp.Header.Get("Content-Type"),
@@ -95,6 +102,21 @@ func (c *AppClient) Get(code, subPath, rawQuery string) (*AppResult, error) {
 // Post POST 调用（body 为请求体原文，contentType 声明请求体格式）。
 func (c *AppClient) Post(code, subPath, rawQuery string, body []byte, contentType string) (*AppResult, error) {
 	return c.Call(code, http.MethodPost, subPath, rawQuery, body, contentType)
+}
+
+// Put PUT 调用（body 为请求体原文，contentType 声明请求体格式）。
+func (c *AppClient) Put(code, subPath, rawQuery string, body []byte, contentType string) (*AppResult, error) {
+	return c.Call(code, http.MethodPut, subPath, rawQuery, body, contentType)
+}
+
+// Patch PATCH 调用（body 为请求体原文，contentType 声明请求体格式）。
+func (c *AppClient) Patch(code, subPath, rawQuery string, body []byte, contentType string) (*AppResult, error) {
+	return c.Call(code, http.MethodPatch, subPath, rawQuery, body, contentType)
+}
+
+// Delete DELETE 调用（body 为请求体原文，contentType 声明请求体格式，无请求体时传 nil/""）。
+func (c *AppClient) Delete(code, subPath, rawQuery string, body []byte, contentType string) (*AppResult, error) {
+	return c.Call(code, http.MethodDelete, subPath, rawQuery, body, contentType)
 }
 
 // headerInt 读取响应头整数（缺失/非法返回 0）。

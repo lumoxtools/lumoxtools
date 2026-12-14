@@ -11,7 +11,7 @@ LumoxTools 的 **Rust SDK**，分两套，用途与鉴权方式不同：
 
 ```toml
 [dependencies]
-lumoxtools = "1.0.3"
+lumoxtools = "1.0.4"
 ```
 
 ---
@@ -104,8 +104,8 @@ let p = app.post("some-app", "/tasks", "", b"{\"a\":1}", "application/json")?;
 ## API
 
 - `AppClient::new(api_key, api_base) -> AppClient` — 创建网关客户端（api_key 为 Access Token）；
-- `call(code, method, sub_path, raw_query, body, content_type) -> Result<AppResult, _>` — 通用调用，method/sub_path/query/body 全透传；
-- `get(code, sub_path, raw_query)` / `post(code, sub_path, raw_query, body, content_type)` — 便捷方法；
+- `call(code, method, sub_path, raw_query, body, content_type) -> Result<AppResult, _>` — 通用调用，method/sub_path/query/body 全透传（支持任意 HTTP 方法）；
+- 便捷方法：`get(code, sub_path, raw_query)`、`post / put / patch(code, sub_path, raw_query, body, content_type)`、`delete(code, sub_path, raw_query)`；
 - 返回 `AppResult`：`status`（应用状态码）、`body`（应用响应原文）、`cost` / `balance` / `request_id`（积分信息头）。
 
 ---

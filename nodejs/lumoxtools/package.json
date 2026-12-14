@@ -1,6 +1,6 @@
 {
   "name": "lumoxtools",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "LumoxTools 混合型应用服务端 SDK（Node.js）：用 app_secret 反向签名调用 sso/exchange、sso/refresh、deduct",
   "main": "index.js",
   "files": [

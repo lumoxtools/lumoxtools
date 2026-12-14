@@ -60,6 +60,13 @@ pub struct Client {
     http: reqwest::blocking::Client,
 }
 
+#[derive(Deserialize)]
+struct Envelope<T> {
+    code: i64,
+    msg: String,
+    data: Option<T>,
+}
+
 impl Client {
     /// 创建客户端（api_base 留空默认 https://api.lumoxtools.com）
     pub fn new(app: &str, app_secret: &str, api_base: &str) -> Self {
@@ -68,6 +75,7 @@ impl Client {
         } else {
             api_base.trim_end_matches('/').to_string()
         };
+
         Self {
             app: app.to_string(),
             app_secret: app_secret.to_string(),
@@ -119,7 +127,9 @@ impl Client {
         body: &impl Serialize,
     ) -> Result<T, Box<dyn std::error::Error>> {
         let body = serde_json::to_vec(body)?;
-        let mut req = self.http.post(format!("{}/api/v1/open{}", self.api_base, path));
+        let mut req = self
+            .http
+            .post(format!("{}/api/v1/open{}", self.api_base, path));
         for (k, v) in self.sign_open_request(path, &body) {
             req = req.header(k, v);
         }
@@ -127,18 +137,18 @@ impl Client {
             .header("Content-Type", "application/json")
             .body(body)
             .send()?;
-
-        #[derive(Deserialize)]
-        struct Envelope<T> {
-            code: i64,
-            msg: String,
-            data: Option<T>,
-        }
         let env: Envelope<T> = resp.json()?;
         if env.code != 200 {
-            return Err(Box::new(Error { code: env.code, msg: env.msg }));
+            return Err(Box::new(Error {
+                code: env.code,
+                msg: env.msg,
+            }));
         }
-        Ok(env.data.ok_or_else(|| Error { code: env.code, msg: "empty data".into() })?)
+
+        Ok(env.data.ok_or_else(|| Error {
+            code: env.code,
+            msg: "empty data".into(),
+        })?)
     }
 
     /// 换票：ticket → identity + balance + refresh_ticket
@@ -147,8 +157,14 @@ impl Client {
     }
 
     /// 续期：refresh_ticket → 新的一对（滑动续期）
-    pub fn refresh(&self, refresh_ticket: &str) -> Result<ExchangeResult, Box<dyn std::error::Error>> {
-        self.call_open("/sso/refresh", &serde_json::json!({ "refresh_ticket": refresh_ticket }))
+    pub fn refresh(
+        &self,
+        refresh_ticket: &str,
+    ) -> Result<ExchangeResult, Box<dyn std::error::Error>> {
+        self.call_open(
+            "/sso/refresh",
+            &serde_json::json!({ "refresh_ticket": refresh_ticket }),
+        )
     }
 
     /// 扣积分：identity + credits + ref_id + remark → balance（ref_id 幂等）
@@ -233,13 +249,17 @@ impl AppClient {
             url = format!("{url}?{raw_query}");
         }
         let m = reqwest::Method::from_bytes(method.to_uppercase().as_bytes())?;
-        let mut req = self.http.request(m, &url).header("x-lumoxtools-apikey", &self.api_key);
+        let mut req = self
+            .http
+            .request(m, &url)
+            .header("x-lumoxtools-apikey", &self.api_key);
         if !content_type.is_empty() {
             req = req.header("X-Content-Type", content_type);
         }
         if !body.is_empty() {
             req = req.body(body.to_vec());
         }
+
         let resp = req.send()?;
         let status = resp.status().as_u16();
         let content_type = header_str(resp.headers(), "content-type");
@@ -277,6 +297,40 @@ impl AppClient {
         content_type: &str,
     ) -> Result<AppResult, Box<dyn std::error::Error>> {
         self.call(code, "POST", sub_path, raw_query, body, content_type)
+    }
+
+    /// PUT 调用（body 为请求体原文，content_type 声明请求体格式）。
+    pub fn put(
+        &self,
+        code: &str,
+        sub_path: &str,
+        raw_query: &str,
+        body: &[u8],
+        content_type: &str,
+    ) -> Result<AppResult, Box<dyn std::error::Error>> {
+        self.call(code, "PUT", sub_path, raw_query, body, content_type)
+    }
+
+    /// PATCH 调用（body 为请求体原文，content_type 声明请求体格式）。
+    pub fn patch(
+        &self,
+        code: &str,
+        sub_path: &str,
+        raw_query: &str,
+        body: &[u8],
+        content_type: &str,
+    ) -> Result<AppResult, Box<dyn std::error::Error>> {
+        self.call(code, "PATCH", sub_path, raw_query, body, content_type)
+    }
+
+    /// DELETE 调用（无请求体）。
+    pub fn delete(
+        &self,
+        code: &str,
+        sub_path: &str,
+        raw_query: &str,
+    ) -> Result<AppResult, Box<dyn std::error::Error>> {
+        self.call(code, "DELETE", sub_path, raw_query, &[], "")
     }
 }
 
