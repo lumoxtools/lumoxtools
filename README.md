@@ -179,6 +179,57 @@ let r = app.call("yt-downloader", "GET", "/get_available_quality/abc123", "x=1",
 
 返回 `AppResult`：`Status`（应用状态码）、`ContentType`、`Body`（应用响应原文）、`Cost`（本次消耗积分）、`Balance`（消耗后余额）、`RequestID`（调用 ID，对账/幂等）。
 
+## 示例：调用自研 YouTube 下载器
+
+自研应用编码为 `youtube-downloader`，统一走 `/api/v1/apps/youtube-downloader/*`（解析/探测免费，首次成功下载扣 5 积分，缓存有效期内重复下载免费）：
+
+### Go
+
+```go
+app := lumox.NewAppClient("lmx_xxx", "https://api.lumoxtools.com")
+
+// 1) 解析视频信息（免费）：返回 videos[] / audios[]，其中 id、quality 均为 string，bitrate、size 为 number
+info, err := app.Get("youtube-downloader", "/video/info", "url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ")
+
+// 2) 创建下载：quality_id 取上一步 videos[].id（如 "137"）
+body := []byte(`{"url":"https://www.youtube.com/watch?v=dQw4w9WgXcQ","type":"video","quality_id":"137"}`)
+dl, err := app.Post("youtube-downloader", "/download", "", body, "application/json")
+// 若返回的 audio_file 非空，表示音视频分轨，需同时下载 audio_file 并用 FFmpeg 合并
+```
+
+### Node.js
+
+```js
+const app = initApp({ apiKey: "lmx_xxx", apiBase: "https://api.lumoxtools.com" });
+
+// 1) 解析视频信息（免费）
+const info = await app.get("youtube-downloader", "/video/info", "url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ");
+
+// 2) 创建下载：quality_id 取上一步 videos[].id
+const dl = await app.post(
+  "youtube-downloader",
+  "/download",
+  "",
+  JSON.stringify({ url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", type: "video", quality_id: "137" }),
+  "application/json"
+);
+```
+
+### Rust
+
+```rust
+let app = lumoxtools::AppClient::new("lmx_xxx", "https://api.lumoxtools.com");
+
+// 1) 解析视频信息（免费）
+let info = app.get("youtube-downloader", "/video/info", "url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ")?;
+
+// 2) 创建下载：quality_id 取上一步 videos[].id
+let body = br#"{"url":"https://www.youtube.com/watch?v=dQw4w9WgXcQ","type":"video","quality_id":"137"}"#;
+let dl = app.post("youtube-downloader", "/download", "", body, "application/json")?;
+```
+
+完整字段与 `probe` 就绪轮询说明见平台「开放 API 文档」。
+
 ---
 
 ## 发布

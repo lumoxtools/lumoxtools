@@ -147,6 +147,28 @@ const d = await app.del("some-app", "/tasks/1");
 - 便捷方法：`get(code, subPath, rawQuery)`、`post / put / patch(code, subPath, rawQuery, body, contentType)`、`del(code, subPath, rawQuery, body, contentType)`（DELETE，因 `delete` 为保留字改用 `del`）；
 - 返回：`status`（应用状态码）、`body`（应用响应原文）、`cost` / `balance` / `requestId`（积分信息头）。
 
+## 示例：调用自研 YouTube 下载器
+
+自研应用编码为 `youtube-downloader`，统一走 `/api/v1/apps/youtube-downloader/*`（解析/探测免费，首次成功下载扣 5 积分，缓存有效期内重复下载免费）：
+
+```js
+const { initApp } = require("lumoxtools");
+const app = initApp({ apiKey: "lmx_xxx", apiBase: "https://api.lumoxtools.com" });
+
+// 1) 解析视频信息（免费）：videos[] / audios[] 中 id、quality 均为 string，bitrate、size 为 number
+const info = await app.get("youtube-downloader", "/video/info", "url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ");
+
+// 2) 创建下载：quality_id 取上一步 videos[].id（如 "137"）
+const dl = await app.post(
+  "youtube-downloader",
+  "/download",
+  "",
+  JSON.stringify({ url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", type: "video", quality_id: "137" }),
+  "application/json"
+);
+// 若返回的 audio_file 非空，表示音视频分轨，需同时下载 audio_file 并用 FFmpeg 合并
+```
+
 ---
 
 ## License

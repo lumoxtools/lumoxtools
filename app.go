@@ -51,7 +51,7 @@ type AppResult struct {
 }
 
 // Call 调用上架应用：method/subPath/query/body 全透传给应用服务。
-// subPath 以 / 开头（如 /get_available_quality/abc123）；POST 时可传 contentType 声明请求体格式。
+// subPath 以 / 开头（如 /video/info、/download）；POST 时可传 contentType 声明请求体格式。
 func (c *AppClient) Call(code, method, subPath, rawQuery string, body []byte, contentType string) (*AppResult, error) {
 	if code == "" {
 		return nil, fmt.Errorf("lumox: app code is required")
